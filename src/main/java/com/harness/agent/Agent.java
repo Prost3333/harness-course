@@ -12,7 +12,7 @@ import java.time.Duration;
 import java.time.Instant;
 
 @Service
-public class Agent {
+public class  Agent {
 
     private static final String SYSTEM_PROMPT = """
             You are Harness, a coding agent that works in a local repository.
@@ -20,6 +20,13 @@ public class Agent {
     private final ApplicationEventPublisher publisher;
 
     private Conversation conversation= new Conversation(SYSTEM_PROMPT);
+
+    public Conversation conversation(){
+        return conversation;
+    }
+    public ChatModel chatModel(){
+        return chatModel;
+    }
 
     private  final ChatModel chatModel;
 
