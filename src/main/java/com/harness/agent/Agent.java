@@ -24,8 +24,8 @@ public class  Agent {
     public Conversation conversation(){
         return conversation;
     }
-    public ChatModel chatModel(){
-        return chatModel;
+    public String chatModel(){
+        return chatModel.getOptions().getModel();
     }
 
     private  final ChatModel chatModel;
