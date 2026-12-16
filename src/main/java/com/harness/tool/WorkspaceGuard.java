@@ -47,7 +47,7 @@ public class WorkspaceGuard {
         return  root.relativize(path).toString().replace("\\","/");
     }
 
-    private class WorkspaceViolationException extends RuntimeException {
+    public class WorkspaceViolationException extends RuntimeException {
         public WorkspaceViolationException(String путьНеУказан) {
             super(путьНеУказан);
         }
