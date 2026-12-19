@@ -3,18 +3,18 @@ package com.harness.agent;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
-@ConfigurationProperties("harness.aget")
+@ConfigurationProperties("harness.agent")
 public record AgentProperties(
-        @DefaultValue("20") int maxTunes,
-        @DefaultValue(".") String workSpaceRoot
+        @DefaultValue("20") int maxTurns,
+        @DefaultValue(".") String workspaceRoot
 ) {
 
     public AgentProperties {
-        if (maxTunes < 1) {
-            throw new IllegalArgumentException("harness.agent.max-turns must be more >=1, get: " + maxTunes);
+        if (maxTurns < 1){
+            throw new IllegalArgumentException("harness.agent.max-turns должен быть >= 1, получено: " + maxTurns);
         }
-        if (workSpaceRoot() == null || workSpaceRoot().isBlank()) {
-            throw new IllegalArgumentException("harness.agent.max-turns not must be empty");
+        if(workspaceRoot == null || workspaceRoot.isBlank()){
+            throw new IllegalArgumentException("harness.agent.workspace-root не может быть пустым");
         }
     }
 }

@@ -3,42 +3,66 @@ package com.harness.hud;
 import com.harness.agent.Agent;
 import com.harness.agent.event.AgentEvent;
 import com.harness.context.TokenEstimator;
+import com.harness.tool.Tool;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.boot.context.event.ApplicationStartedEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
-import org.stringtemplate.v4.ST;
 
-import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
+
+import static com.harness.hud.BodyPart.*;
+import static com.harness.hud.LanguageUtils.plural;
 
 @Component
 public class Hud {
+
     private final MachineViewPrinter machinePrinter;
     private final Agent agent;
+    private final List<Tool<?>> tools;
 
-    public Hud(MachineViewPrinter machineViewPrinter, Agent agent) {
-        this.machinePrinter = machineViewPrinter;
-        this.agent=agent;
+    public Hud(MachineViewPrinter machinePrinter, Agent agent, List<Tool<?>> tools) {
+        this.machinePrinter = machinePrinter;
+        this.agent = agent;
+        this.tools = tools;
     }
+
     @EventListener(ApplicationStartedEvent.class)
-    public void onApplicationStarted(ApplicationStartedEvent event){
+    public void onApplicationStarted(ApplicationStartedEvent event) {
         machinePrinter.showBootLog(collectBootLines(event.getApplicationContext().getBeanDefinitionCount()));
     }
 
     private List<BootLine> collectBootLines(int beanDefinitionCount) {
-        List<BootLine>lines=new ArrayList<>();
-        lines.add(BootLine.of(BodyPart.POWER_CELL,BootStatus.ONLINE,
-                "спринг контекст " +LanguageUtils.plural(beanDefinitionCount,"бин","бина","бинов")));
-        lines.add(BootLine.of(BodyPart.NEUROPROCESSOR,BootStatus.ONLINE, agent.chatModel()));
-        lines.add(BootLine.of(BodyPart.MEMORY_BANK,BootStatus.ONLINE,agent.conversation().getClass().getSimpleName()));
-        lines.add(BootLine.of(BodyPart.DIAGNOSTIC_BUS,BootStatus.ONLINE,"Agent Events:"+AgentEvent.class.getPermittedSubclasses().length));
-    return lines;
+        Map<BodyPart, BootLine> lines = new EnumMap<>(BodyPart.class);
+
+        lines.put(BodyPart.POWER_CELL, BootLine.of(BodyPart.POWER_CELL, BootStatus.ONLINE,
+                "спринг контекст " + plural(beanDefinitionCount, "бин", "бина", "бинов")));
+        lines.put(BodyPart.NEUROPROCESSOR,
+                BootLine.of(BodyPart.NEUROPROCESSOR, BootStatus.ONLINE, agent.chatModel()));
+        lines.put(BodyPart.MEMORY_BANK, BootLine.of(BodyPart.MEMORY_BANK, BootStatus.ONLINE,
+                agent.conversation().getClass().getSimpleName()));
+        lines.put(BodyPart.DIAGNOSTIC_BUS, BootLine.of(BodyPart.DIAGNOSTIC_BUS, BootStatus.ONLINE,
+                "Agent Events: " + AgentEvent.class.getPermittedSubclasses().length));
+        for (Tool<?> tool : tools) {
+            BodyPart part = forToolName(tool.name());
+            BootLine bootLine = lines.computeIfAbsent(part, BootLine::empty);
+            bootLine.components().add(tool.name());
+        }
+        if (!tools.isEmpty()) {
+            lines.put(BodyPart.TOOL_BUS, BootLine.of(BodyPart.TOOL_BUS, BootStatus.ONLINE,
+                    plural(tools.size(), "инструмент", "инструмента", "инструментов")));
+        }
+
+
+        return List.copyOf(lines.values());
+
     }
 
     @EventListener
-    public void onTrueStarted(AgentEvent.TurnStarted event){
-        String userInput= event.userMessage();
+    public void onTurnStarted(AgentEvent.TurnStarted event) {
+        String userInput = event.userMessage();
         machinePrinter.showOrder(userInput);
         List<Message> promptMessages = agent.conversation().toPromptMessages();
         machinePrinter.showContext(promptMessages, TokenEstimator.estimate(promptMessages));
@@ -46,11 +70,28 @@ public class Hud {
     }
 
     @EventListener
-    public void onTrueFinished(AgentEvent.TurnFinished event){
-        machinePrinter.showTurnFinished(event.duration());
+    public void onTurnFinished(AgentEvent.TurnFinished event) {
+        machinePrinter.showTurnFinished(event.duration(), event.iteration());
     }
 
-//    @EventListener
+    @EventListener
+    public void onToolCallStarted(AgentEvent.ToolCallStarted event) {
+        machinePrinter.showToolCallStarted(
+                event.description().isBlank() ? event.toolName() : event.description());
+    }
+
+    @EventListener
+    public void onToolCallFinished(AgentEvent.ToolCallFinished event) {
+        machinePrinter.showToolCallFinished(event.error(), event.preview(), event.duration());
+    }
+
+    @EventListener
+    public void onTurnLimitReached(AgentEvent.TurnLimitReached event) {
+        machinePrinter.showTurnLimitReached(event.maxTurns());
+    }
+
+
+    //    @EventListener
     public void onAgentSpokeEvent(AgentEvent.AgentSpoke event) {
         String assistantMessage = event.assistantMessage();
         boolean containsRussian = java.util.regex.Pattern

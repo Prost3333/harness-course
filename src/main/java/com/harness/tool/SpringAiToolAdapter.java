@@ -1,6 +1,5 @@
-package com.harness.agent;
+package com.harness.tool;
 
-import com.harness.tool.Tool;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.definition.ToolDefinition;
 import org.springframework.stereotype.Component;
@@ -8,17 +7,18 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 @Component
-public class SpringAITollAdapter {
-    private  final ToolRegistry registry;
+public class SpringAiToolAdapter {
 
-    public SpringAITollAdapter(ToolRegistry registry) {
+    private final ToolRegistry registry;
+
+    public SpringAiToolAdapter(ToolRegistry registry) {
         this.registry = registry;
     }
 
 
-    public List<ToolCallback> toolCallbacks(){
+    public List<ToolCallback> toolCallbacks() {
         return registry.tools().stream()
-                .map(SpringAITollAdapter::describe)
+                .map(SpringAiToolAdapter::describe)
                 .toList();
     }
 
@@ -28,16 +28,17 @@ public class SpringAITollAdapter {
                 .description(tool.description())
                 .inputSchema(tool.inputSchema())
                 .build();
-        return  new ToolCallback() {
+        return new ToolCallback() {
             @Override
             public ToolDefinition getToolDefinition() {
                 return toolDefinition;
             }
 
             @Override
-            public String call(String s) {
-                throw  new IllegalStateException(
-                        "инструменты выполняет ToolRegistry, a yt Spring AI: "+tool.name());
+            public String call(String toolInput) {
+                throw new IllegalStateException(
+                        "инструменты выполняет ToolRegistry, а не Spring AI: " + tool.name());
+
             }
         };
     }

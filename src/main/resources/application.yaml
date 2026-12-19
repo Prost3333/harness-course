@@ -8,15 +8,16 @@ spring:
     banner-mode: off
   ai:
     ollama:
-      base_url: http://localhost:11431
+      base-url: http://localhost:11431
       chat:
         think: false
         temperature: 0.2
         model: qwen3.5:4b
 
 harness.agent:
-  max-tunes: 20
   workspace-root: .
+  max-turns: 20
+
 
 logging:
   level:
