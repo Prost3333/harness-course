@@ -25,6 +25,8 @@ public class FileReadTool implements Tool<FileReadTool.Input> {
         this.workspaceGuard = workspaceGuard;
     }
 
+
+
     /** Формат {@code cat -n}: номер строки, табуляция, содержимое. */
     private String render(List<String> lines, int from, int to) {
         StringBuilder out = new StringBuilder();
@@ -68,7 +70,7 @@ public class FileReadTool implements Tool<FileReadTool.Input> {
 
     @Override
     public String renderToolUseMessage(Input input) {
-        return input.filePath();
+        return tag() + " " + input.filePath();
     }
 
     @Override
