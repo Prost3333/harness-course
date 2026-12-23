@@ -44,9 +44,9 @@ public class GrepTool implements Tool<GrepTool.Input> {
     public String description() {
         return """
                 - Searches inside files with a regular expression. Use this when you know
-                - what the code says but not which file says it. To find a file by its name,
-                - use Glob instead.
-                -
+                - what the code says but not which file says it.
+                
+                
                  Usage:
                 - Output modes: FILES_WITH_MATCHES lists paths (default), CONTENT shows matching
                 - lines with line numbers, COUNT shows how many matches per file
