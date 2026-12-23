@@ -8,6 +8,7 @@ spring:
     banner-mode: off
   ai:
     ollama:
+      base-url: http://localhost:11431
       chat:
         think: false
         temperature: 0.2
