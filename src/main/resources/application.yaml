@@ -12,7 +12,6 @@ spring:
       chat:
         think: false
         temperature: 0.2
-        num-thread: 8
         model: qwen3.5:4b
 
 harness.agent:

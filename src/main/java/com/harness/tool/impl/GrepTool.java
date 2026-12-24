@@ -4,7 +4,7 @@ import com.harness.tool.Tool;
 import com.harness.tool.ToolContext;
 import com.harness.tool.ToolResult;
 import com.harness.tool.WorkspaceGuard;
-import jakarta.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
@@ -21,7 +21,6 @@ import java.util.stream.Stream;
 
 @Component
 public class GrepTool implements Tool<GrepTool.Input> {
-
     private static final int MAX_MATCHES = 100;
 
     private final WorkspaceGuard workspaceGuard;
@@ -44,18 +43,16 @@ public class GrepTool implements Tool<GrepTool.Input> {
     @Override
     public String description() {
         return """
-                - Searches inside files with a regular expression. Use this when you know
-                - what the code says but not which file says it.
-                
-                
-                 Usage:
+                Searches inside files with a regular expression. Use this when you know
+                what the code says but not which file says it.
+
+                Usage:
                 - Output modes: FILES_WITH_MATCHES lists paths (default), CONTENT shows matching
-                - lines with line numbers, COUNT shows how many matches per file
+                  lines with line numbers, COUNT shows how many matches per file
                 - Narrow the search with glob, for example **/*.java
                 - Prefer FILES_WITH_MATCHES first, then read the interesting file with Read
                 - Returns at most %d matches
                 """.formatted(MAX_MATCHES);
-
     }
 
     @Override
@@ -73,7 +70,7 @@ public class GrepTool implements Tool<GrepTool.Input> {
         int flags = Boolean.TRUE == input.ignoreCase() ? Pattern.CASE_INSENSITIVE : 0;
         Pattern regex;
         try {
-             regex= Pattern.compile(input.pattern(), flags);
+            regex = Pattern.compile(input.pattern(), flags);
         } catch (PatternSyntaxException e) {
             return ToolResult.error("некорректное регулярное выражение: " + e.getMessage());
         }
@@ -93,19 +90,21 @@ public class GrepTool implements Tool<GrepTool.Input> {
                     .filter(path -> !Ignored.contains(root, path))
                     .filter(path -> glob == null || glob.matches(root.relativize(path)))
                     .toList();
-        } catch (IOException e) {
+        }
+        catch (IOException e) {
             return ToolResult.error("не удалось обойти папку: " + e.getMessage());
         }
+
         OutputMode mode = input.outputMode() == null ? OutputMode.FILES_WITH_MATCHES : input.outputMode();
         return switch (mode) {
             case FILES_WITH_MATCHES -> renderFiles(files, regex, input.pattern());
             case COUNT -> renderCounts(files, regex, input.pattern());
             case CONTENT -> renderContent(files, regex, input.pattern());
         };
-
     }
 
     private ToolResult renderContent(List<Path> files, Pattern regex, String pattern) {
+
         StringBuilder out = new StringBuilder();
         int shown = 0;
         for (Path file : files) {
@@ -122,17 +121,6 @@ public class GrepTool implements Tool<GrepTool.Input> {
             }
         }
         return shown == 0 ? nothingFound(pattern) : ToolResult.ok(out.toString());
-    }
-
-    /** Бинарный файл — не повод падать: просто в нём нечего искать. */
-    private static List<String> lines(Path file) {
-        try {
-            return Files.readAllLines(file);
-        } catch (MalformedInputException notText) {
-            return List.of();
-        } catch (IOException cannotRead) {
-            return List.of();
-        }
     }
 
     private ToolResult renderCounts(List<Path> files, Pattern regex, String pattern) {
@@ -155,6 +143,18 @@ public class GrepTool implements Tool<GrepTool.Input> {
 
 
     }
+
+    /** Бинарный файл — не повод падать: просто в нём нечего искать. */
+    private static List<String> lines(Path file) {
+        try {
+            return Files.readAllLines(file);
+        } catch (MalformedInputException notText) {
+            return List.of();
+        } catch (IOException cannotRead) {
+            return List.of();
+        }
+    }
+
     private ToolResult renderFiles(List<Path> files, Pattern regex, String pattern) {
         List<String> hits = new ArrayList<>();
         for (Path file : files) {
@@ -179,21 +179,29 @@ public class GrepTool implements Tool<GrepTool.Input> {
     }
 
 
+
     @Override
     public String renderToolUseMessage(Input input) {
-        return input.pattern() == null ? tag() : tag() + " " + input.pattern;
+        return input.pattern() == null ? tag() : tag() + " " + input.pattern();
     }
 
+    // Так выглядит вызов от модели:
+    //   {"pattern": "implements Tool"}
+    //   {"pattern": "@Test", "glob": "**/*.java", "outputMode": "COUNT"}
     public record Input(
             @ToolParam(description = "Regular expression to search for")
             String pattern,
+
             @Nullable @ToolParam(required = false, description = "Directory to search in, defaults to project root")
             String path,
+
             @Nullable @ToolParam(required = false, description = "Only search files matching this glob, e.g. **/*.java")
             String glob,
+
             @Nullable @ToolParam(required = false, description = "FILES_WITH_MATCHES lists paths (default),"
                     + " CONTENT shows matching lines, COUNT shows match counts")
             OutputMode outputMode,
+
             @Nullable @ToolParam(required = false, description = "Case insensitive search")
             Boolean ignoreCase) {
     }

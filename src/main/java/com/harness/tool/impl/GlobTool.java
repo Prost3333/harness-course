@@ -20,8 +20,10 @@ import java.util.stream.Stream;
 
 @Component
 public class GlobTool implements Tool<GlobTool.Input> {
-    private static final int MAX_RESULTS = 100;
+
     private final WorkspaceGuard workspaceGuard;
+
+    public static final int MAX_RESULTS = 100;
 
     public GlobTool(WorkspaceGuard workspaceGuard) {
         this.workspaceGuard = workspaceGuard;
@@ -36,12 +38,12 @@ public class GlobTool implements Tool<GlobTool.Input> {
     public String description() {
         return """
                 Finds files by name pattern. Use this when you know what a file is called
-                 but not where it is.
+                but not where it is.
                 
-                 Usage:
-                 - Supports patterns like "**/*.java" or "**/Tool*.java"
-                 - Returns paths relative to the project root, most recently modified first
-                 - Returns at most %d results
+                Usage:
+                - Supports patterns like "**/*.java" or "**/Tool*.java"
+                - Returns paths relative to the project root, most recently modified first
+                - Returns at most %d results
                 """.formatted(MAX_RESULTS);
     }
 
@@ -65,46 +67,50 @@ public class GlobTool implements Tool<GlobTool.Input> {
             return ToolResult.error("папка не найдена: " + input.path());
         }
         PathMatcher matcher;
-        try{
-            matcher=matcherFor(input.pattern());
-        }catch (IllegalArgumentException e){
-            return  ToolResult.error("непонятный шаблон '%s: %s".formatted(input.pattern(),e.getMessage()));
+        try {
+            matcher = matcherFor(input.pattern());
+        } catch (IllegalArgumentException e) {
+            return ToolResult.error("непонятный шаблон '%s': %s".formatted(input.pattern(), e.getMessage()));
         }
         List<Path> found;
-        try (Stream<Path> walk= Files.walk(root)){
-            found=walk.filter(Files::isRegularFile)
-                    .filter(path -> !Ignored.contains(root,path))
+        try (Stream<Path> walk = Files.walk(root)) {
+            found = walk.filter(Files::isRegularFile)
+                    .filter(path -> !Ignored.contains(root, path))
                     .filter(path -> matcher.matches(root.relativize(path)))
                     .sorted(Comparator.comparing(GlobTool::modifiedAt).reversed())
-                    .limit(MAX_RESULTS+1)
+                    .limit(MAX_RESULTS + 1)
                     .toList();
-
+        } catch (IOException e) {
+            return ToolResult.error("не удалось обойти папку: " + e.getMessage());
         }
-        catch (IOException e){
-            return ToolResult.error("не удалось обойти папку "+e.getMessage());
-        }
-        if (found.isEmpty()){
-            return ToolResult.ok("ничего не найдено по шаблону "+ input.pattern());
+        if (found.isEmpty()) {
+            return ToolResult.ok("ничего не найдено по шаблону " + input.pattern());
         }
 
-        StringBuilder out=new StringBuilder();
+        StringBuilder out = new StringBuilder();
         found.stream().limit(MAX_RESULTS).forEach(path -> out.append(workspaceGuard.relativize(path)).append('\n'));
-        if (found.size()>MAX_RESULTS){
-            out.append("... показаны первые %d совпадений, уточни шаблон".formatted(MAX_RESULTS));
+        if (found.size() > MAX_RESULTS) {
+            out.append("… показаны первые %d совпадений, уточни шаблон".formatted(MAX_RESULTS));
         }
+        return ToolResult.ok(out.toString());
 
-        return ToolResult.ok(out.toString()) ;
     }
 
-    private static Long modifiedAt(Path path) {
+
+    private static long modifiedAt(Path path) {
         try {
             return Files.getLastModifiedTime(path).toMillis();
-        }catch (IOException e){
+        } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
     }
 
-    static PathMatcher matcherFor(String pattern) {
+    /**
+     * {@code PathMatcher} из JDK требует для {@code **}{@code /} хотя бы один разделитель,
+     * то есть файл в корне поиска таким шаблоном не находится. Модель же пишет его,
+     * подразумевая «везде», — поэтому проверяем заодно и вариант без префикса.
+     */
+     static PathMatcher matcherFor(String pattern) {
         PathMatcher asWritten = FileSystems.getDefault().getPathMatcher("glob:" + pattern);
         if (!pattern.startsWith("**/")) {
             return asWritten;
@@ -118,9 +124,13 @@ public class GlobTool implements Tool<GlobTool.Input> {
         return input.pattern() == null ? tag() : tag() + " " + input.pattern();
     }
 
+    // Так выглядит вызов от модели:
+//   {"pattern": "**/ToolRegistry*"}
+//   {"pattern": "*.java", "path": "src/main/java"}
     public record Input(
             @ToolParam(description = "Glob pattern, for example **/*.java or **/Tool*.java")
             String pattern,
+
             @Nullable @ToolParam(required = false, description = "Directory to search in, defaults to project root")
             String path) {
     }
