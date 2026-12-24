@@ -27,6 +27,7 @@ public final class TargetPractice {
      * @return имя пакета через точки
      */
     public static String packageOf(String sourcePath) {
-        throw new UnsupportedOperationException("мишень для урока 5: метод ещё не реализован");
+        return sourcePath.substring(7).replace('/', '.');
     }
 }
+
